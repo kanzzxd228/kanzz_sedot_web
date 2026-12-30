@@ -42,7 +42,9 @@ function namaFile(full, folder) {
 
 async function sedotFile(full, folder) {
   if (cache[full]) return cache[full];
-  const blob = await (await fetch(proxy(full))).blob();
+  const res = await fetch(proxy(full));
+  if (!res.ok) throw new Error("gagal " + res.status);
+  const blob = await res.blob();
   const nama = namaFile(full, folder);
   zip.file(nama, blob);
   cache[full] = nama;
@@ -109,7 +111,9 @@ async function sedot() {
   zip = new JSZip(); no = 0; cache = {};
 
   status.textContent = "> ngambil HTML... ";
-  let html = await (await fetch(proxy(target))).text();
+  const res = await fetch(proxy(target));
+  if (!res.ok) throw new Error(await res.text());
+  let html = await res.text();
   const doc = new DOMParser().parseFromString(html, "text/html");
 
   for (const el of doc.querySelectorAll('link[rel="stylesheet"]')) await ambil(el, "href", "css");
