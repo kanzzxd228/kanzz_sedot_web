@@ -5,6 +5,9 @@ const blocked = new net.BlockList();
 for (const [a, p] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.168.0.0',16],['224.0.0.0',3]]) blocked.addSubnet(a, p, 'ipv4');
 
 async function check(u) {
+  const host = u.hostname.replace(/\.$/, '');
+  // web sendiri tidak boleh disedot
+  if (/^kanzzsedotwebid(-[a-z0-9-]+)?\.vercel\.app$/.test(host)) throw new Error('web ini tidak bisa disedot');
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protokol ditolak');
   const list = await dns.lookup(u.hostname.replace(/^\[|\]$/g, ''), { all: true });
   for (const { address, family } of list) {
