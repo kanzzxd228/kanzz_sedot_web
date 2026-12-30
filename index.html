@@ -1,149 +1,57 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kanzz Sedot</title>
-<script src="js/0-jszip.min.js"></script>
+<meta name="referrer" content="same-origin">
+<title>kanzzsedotweb.id</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111;--bg:#ffd84d;--card:#fffdf5;--acc:#ff5c8a}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px 24px 20px 16px;background:var(--bg);color:var(--ink);font-family:"Arial Black",system-ui,sans-serif}
-main{width:100%;max-width:480px;background:var(--card);border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink);padding:28px 22px}
-h1{display:inline-block;margin:0;padding:4px 14px;font-size:clamp(30px,9vw,48px);line-height:1.1;background:#6ee7ff;border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transform:rotate(-2deg)}
-.sub{margin:22px 0 24px;font:600 16px system-ui,sans-serif}
-label{display:block;margin-bottom:8px;font-size:15px}
-input,button{width:100%;font:inherit;font-size:16px;padding:15px;border:4px solid var(--ink);border-radius:0;color:var(--ink)}
-input{background:#fff;font-family:system-ui,sans-serif}
-button{margin-top:16px;background:var(--acc);box-shadow:6px 6px 0 var(--ink);cursor:pointer}
-button:hover{transform:translate(2px,2px);box-shadow:4px 4px 0 var(--ink)}
-button:active{transform:translate(6px,6px);box-shadow:none}
-input:focus-visible,button:focus-visible{outline:4px solid #2b4cff;outline-offset:3px}
-#status{margin:22px 0 0;padding:12px;background:#b6f36a;border:3px solid var(--ink);font:600 13px system-ui,sans-serif;word-break:break-all}
+:root{color-scheme:light;--ink:#000;--bg:#b8a9ff;--card:#fff;--lime:#c6ff3d;--pink:#ff6fb5;--yellow:#ffdc2e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Space Grotesk',system-ui,sans-serif;padding:24px 16px}
+main{max-width:760px;margin:auto;display:grid;gap:24px}
+h1{font:clamp(2.6rem,11vw,5rem)/.95 'Archivo Black',Impact,sans-serif}
+.box{background:var(--card);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:20px;min-width:0}
+form{background:var(--yellow)}
+label{display:block;font-weight:700;margin-bottom:8px}
+input{width:100%;font:inherit;padding:14px;border:4px solid var(--ink);background:#fff;color:#000}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+button{font:700 1rem 'Space Grotesk',sans-serif;padding:12px 20px;border:4px solid var(--ink);background:var(--lime);color:#000;box-shadow:4px 4px 0 var(--ink);cursor:pointer}
+button.alt{background:var(--pink)}
+button:active{transform:translate(4px,4px);box-shadow:none}
+button:disabled{opacity:.6;cursor:wait}
+input:focus-visible,button:focus-visible{outline:4px dashed var(--ink);outline-offset:3px}
+#status{font-weight:700;overflow-wrap:anywhere;margin-bottom:12px}
+#status.err{background:var(--pink);border:3px solid var(--ink);padding:8px}
+pre{background:#000;color:var(--lime);padding:16px;overflow:auto;max-height:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+#out img,#out video{max-width:100%;border:4px solid var(--ink)}
+#out audio{width:100%}
 </style>
 </head>
 <body>
 <main>
-  <h1>Kanzz Sedot</h1>
-  <p class="sub">Simpan halaman web jadi file ZIP.</p>
-  <label for="url">Alamat web</label>
-  <input id="url" type="url" placeholder="https://webnya.com">
-  <button onclick="sedot().catch(e => status.textContent = 'Gagal: ' + e.message)">Unduh ZIP</button>
-  <p id="status" role="status">Tempel link-nya dulu.</p>
+  <h1>KANZZ<br>SEDOT<br>WEB.ID</h1>
+
+  <form class="box" id="form">
+    <label for="url">Tempel URL yang mau diambil</label>
+    <input id="url" type="url" required placeholder="https://jsonplaceholder.typicode.com/todos/1">
+    <div class="row">
+      <button id="go">Ambil data</button>
+      <button type="button" class="alt" id="example">Pakai contoh</button>
+    </div>
+  </form>
+
+  <section class="box">
+    <p id="status" role="status">Belum ada data. Tempel URL dulu bre.</p>
+    <div id="out"></div>
+    <div class="row">
+      <button type="button" id="copy" hidden>Salin teks</button>
+      <button type="button" id="save" hidden>Download file</button>
+    </div>
+  </section>
 </main>
-<script>
-const proxy = u => "/api/proxy?url=" + encodeURIComponent(u);
-let zip, no, status, target, cache;
 
-function namaFile(full, folder) {
-  let n = full.split("/").pop().split("?")[0].split("#")[0] || "file";
-  return folder + "/" + (no++) + "-" + n;
-}
-
-async function sedotFile(full, folder) {
-  if (cache[full]) return cache[full];
-  const res = await fetch(proxy(full));
-  if (!res.ok) throw new Error("gagal " + res.status);
-  const blob = await res.blob();
-  const nama = namaFile(full, folder);
-  zip.file(nama, blob);
-  cache[full] = nama;
-  status.textContent = "> keambil: " + nama + " ";
-  return nama;
-}
-
-// sedot isi url(...) di dalam CSS: background, font, dll
-async function prosesCSS(teks, baseUrl) {
-  const cocok = [...teks.matchAll(/url\(["']?([^"')]+)["']?\)/g)];
-  for (const m of cocok) {
-    const asli = m[1].trim();
-    if (!asli || asli.startsWith("data:") || asli.startsWith("#")) continue;
-    try {
-      const full = new URL(asli, baseUrl).href;
-      const nama = await sedotFile(full, "assets");
-      teks = teks.split(m[0]).join('url("../' + nama + '")');
-    } catch(e) {}
-  }
-  return teks;
-}
-
-async function ambil(el, attr, folder) {
-  const asli = el.getAttribute(attr);
-  if (!asli || asli.startsWith("data:")) return;
-  try {
-    const full = new URL(asli, target).href;
-    if (folder === "css") {
-      let teks = await (await fetch(proxy(full))).text();
-      teks = await prosesCSS(teks, full);
-      const nama = namaFile(full, "css");
-      zip.file(nama, teks);
-      el.setAttribute(attr, nama);
-      status.textContent = "> keambil: " + nama + " ";
-    } else {
-      el.setAttribute(attr, await sedotFile(full, folder));
-    }
-  } catch(e) { console.log("gagal", asli); }
-}
-
-async function ambilSrcset(el) {
-  const asli = el.getAttribute("srcset");
-  if (!asli) return;
-  const bagian = [];
-  for (const p of asli.split(",")) {
-    const [u, ukuran] = p.trim().split(/\s+/);
-    if (!u || u.startsWith("data:")) { bagian.push(p.trim()); continue; }
-    try {
-      const nama = await sedotFile(new URL(u, target).href, "img");
-      bagian.push(nama + (ukuran ? " " + ukuran : ""));
-    } catch(e) { bagian.push(p.trim()); }
-  }
-  el.setAttribute("srcset", bagian.join(", "));
-}
-
-async function sedot() {
-  target = document.getElementById("url").value.trim();
-  status = document.getElementById("status");
-  if (!target) { status.textContent = "Masukkan link terlebih dahulu."; return; }
-  if (!target.startsWith("http")) {
-    if (!target.includes(".")) target += ".com";
-    target = "https://" + target;
-  }
-  zip = new JSZip(); no = 0; cache = {};
-
-  status.textContent = "> ngambil HTML... ";
-  const res = await fetch(proxy(target));
-  if (!res.ok) throw new Error(await res.text());
-  let html = await res.text();
-  const doc = new DOMParser().parseFromString(html, "text/html");
-
-  for (const el of doc.querySelectorAll('link[rel="stylesheet"]')) await ambil(el, "href", "css");
-  for (const el of doc.querySelectorAll('link[rel*="icon"]')) await ambil(el, "href", "img");
-  for (const el of doc.querySelectorAll("script[src]")) await ambil(el, "src", "js");
-  for (const el of doc.querySelectorAll("img[src], input[src]")) await ambil(el, "src", "img");
-  for (const el of doc.querySelectorAll("img[data-src]")) { await ambil(el, "data-src", "img"); el.setAttribute("src", el.getAttribute("data-src")); }
-  for (const el of doc.querySelectorAll("[srcset]")) await ambilSrcset(el);
-  for (const el of doc.querySelectorAll("video[src], audio[src], source[src], track[src]")) await ambil(el, "src", "media");
-  for (const el of doc.querySelectorAll("video[poster]")) await ambil(el, "poster", "img");
-
-  // background di style inline dan tag <style>
-  for (const el of doc.querySelectorAll("[style]")) {
-    if (el.getAttribute("style").includes("url("))
-      el.setAttribute("style", (await prosesCSS(el.getAttribute("style"), target)).replaceAll("../assets/", "assets/"));
-  }
-  for (const el of doc.querySelectorAll("style")) {
-    if (el.textContent.includes("url("))
-      el.textContent = (await prosesCSS(el.textContent, target)).replaceAll("../assets/", "assets/");
-  }
-
-  zip.file("index.html", "<!DOCTYPE html>\n" + doc.documentElement.outerHTML);
-  status.textContent = "> bikin zip... ";
-  const blob = await zip.generateAsync({ type: "blob" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "kanzz-sedot.zip";
-  a.click();
-  status.textContent = "> selesai " + no + " file ";
-}
-</script>
+<script src="script.js"></script>
 </body>
 </html>
